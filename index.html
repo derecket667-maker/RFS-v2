@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Rocket Flight Simulator</title>
+</head>
+<body>
+  <header class="topbar">
+    <strong>ROCKET FLIGHT SIMULATOR</strong>
+    <nav>
+      <a href="#dashboard">Dashboard</a>
+      <a href="#rocket-config">Cohete</a>
+      <a href="#launch">Lanzamiento</a>
+      <a href="#simulation">Simulación</a>
+      <a href="#results">Resultados</a>
+      <a href="#telemetry">Telemetría</a>
+    </nav>
+  </header>
+
+  <main>
+    <section id="dashboard" class="panel">
+      <h2>1. Dashboard</h2>
+      <p class="muted">Configura el cohete y las condiciones de lanzamiento, pulsa <strong>Iniciar simulación</strong> y revisa la trayectoria, los resultados y la telemetría. Todos los valores se calculan con integración numérica RK4.</p>
+      <div id="messages"></div>
+    </section>
+
+    <form id="rocket-form">
+      <section id="rocket-config" class="panel">
+        <h2>2. Rocket Configuration</h2>
+        <div class="fields">
+          <fieldset>
+            <legend>Características generales</legend>
+            <label>Nombre del vehículo <input name="vehicleName" type="text" value="Cohete de prueba" /></label>
+            <label>Masa seca (kg) <input name="dryMass" type="number" step="any" value="500" /></label>
+            <label>Masa del propelente (kg) <input name="propellantMass" type="number" step="any" value="2500" /></label>
+            <label>Diámetro (m) <input name="diameter" type="number" step="any" value="1" /></label>
+            <label>Longitud (m) <input name="rocketLength" type="number" step="any" value="10" /></label>
+          </fieldset>
+
+          <fieldset>
+            <legend>Sistema de propulsión</legend>
+            <label>Empuje por motor (N) <input name="thrust" type="number" step="any" value="60000" /></label>
+            <label>Impulso específico (s) <input name="isp" type="number" step="any" value="250" /></label>
+            <label>Tiempo de combustión (s) <input name="burnTime" type="number" step="any" value="90" /></label>
+            <label>Número de motores <input name="engines" type="number" step="1" min="1" value="1" /></label>
+          </fieldset>
+
+          <fieldset>
+            <legend>Características aerodinámicas</legend>
+            <label>Coeficiente de resistencia Cd <input name="cd" type="number" step="any" value="0.4" /></label>
+            <label>Área de referencia (m²) <input name="area" type="number" step="any" value="0.8" /></label>
+            <label>Densidad atmosférica inicial (kg/m³) <input name="rho0" type="number" step="any" value="1.225" /></label>
+          </fieldset>
+        </div>
+      </section>
+
+      <section id="launch" class="panel">
+        <h2>3. Launch Conditions</h2>
+        <div class="fields">
+          <fieldset>
+            <legend>Condiciones iniciales</legend>
+            <label>Ángulo de lanzamiento (°) <input name="launchAngle" type="number" step="any" value="90" /></label>
+            <label>Orientación inicial del empuje (°) <input name="thrustAngle" type="number" step="any" value="90" /></label>
+            <label>Altitud inicial (m) <input name="initialAltitude" type="number" step="any" value="0" /></label>
+            <label>Velocidad inicial (m/s) <input name="initialSpeed" type="number" step="any" value="0" /></label>
+          </fieldset>
+          <fieldset>
+            <legend>Entorno</legend>
+            <label>Gravedad (m/s²) <input name="gravity" type="number" step="any" value="9.81" /></label>
+          </fieldset>
+        </div>
+        <button type="submit" class="primary" id="btn-start">Iniciar simulación</button>
+      </section>
+    </form>
+
+    <section id="simulation" class="panel">
+      <h2>4. Flight Simulation</h2>
+      <canvas id="scene" class="scene"></canvas>
+      <p class="muted hint">Arrastra la gráfica para explorar la trayectoria. Rueda del ratón o botones para acercar y alejar.</p>
+      <div class="controls">
+        <button type="button" id="btn-resume">Reanudar</button>
+        <button type="button" id="btn-pause">Pausar</button>
+        <button type="button" id="btn-reset">Reiniciar</button>
+        <button type="button" id="btn-slower">Más lento</button>
+        <span id="speed-label">1x</span>
+        <button type="button" id="btn-faster">Más rápido</button>
+        <button type="button" id="zoom-out">Alejar</button>
+        <button type="button" id="zoom-in">Acercar</button>
+        <button type="button" id="view-fit">Ajustar vista</button>
+      </div>
+      <div class="timeline">
+        <input id="timeline" type="range" min="0" max="1000" value="0" />
+        <span id="time-label">0.00 s</span>
+      </div>
+      <h3>Estado en el instante seleccionado</h3>
+      <div id="readout"></div>
+    </section>
+
+    <section id="results" class="panel">
+      <h2>5. Flight Results</h2>
+      <div id="results-table"><p class="muted">Ejecuta una simulación para ver los resultados.</p></div>
+      <h3>Calculadora parabólica ideal</h3>
+      <p class="muted">Referencia independiente del motor: movimiento sin propulsión ni resistencia del aire.</p>
+      <form id="ideal-form" class="ideal" onsubmit="return false">
+        <label>Velocidad inicial v₀ (m/s) <input name="v0" type="number" step="any" value="100" /></label>
+        <label>Ángulo θ (°) <input name="theta" type="number" step="any" value="45" /></label>
+        <label>Gravedad g (m/s²) <input name="g" type="number" step="any" value="9.8" /></label>
+      </form>
+      <div id="ideal-results"></div>
+    </section>
+
+    <section id="telemetry" class="panel">
+      <h2>6. Flight Telemetry</h2>
+      <div class="charts">
+        <canvas id="c-alt" class="chart"></canvas>
+        <canvas id="c-speed" class="chart"></canvas>
+        <canvas id="c-accel" class="chart"></canvas>
+        <canvas id="c-mass" class="chart"></canvas>
+        <canvas id="c-vx" class="chart"></canvas>
+        <canvas id="c-vy" class="chart"></canvas>
+        <canvas id="c-q" class="chart"></canvas>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
